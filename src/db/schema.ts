@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, timestamp, boolean, integer, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, timestamp, boolean, integer, index, unique, foreignKey } from 'drizzle-orm/pg-core';
 
 export const profiles = pgTable('profiles', {
   id: uuid('id').primaryKey(),
@@ -20,12 +20,13 @@ export const projects = pgTable('projects', {
   updated_at: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => [
   index('projects_owner_id_idx').on(table.owner_id),
+  unique('projects_id_owner_id_unique').on(table.id, table.owner_id),
 ]);
 
 export const tasks = pgTable('tasks', {
   id: uuid('id').primaryKey().defaultRandom(),
   owner_id: uuid('owner_id').references(() => profiles.id, { onDelete: 'cascade' }).notNull(),
-  project_id: uuid('project_id').references(() => projects.id, { onDelete: 'cascade' }).notNull(),
+  project_id: uuid('project_id').notNull(),
   title: varchar('title', { length: 255 }).notNull(),
   description: text('description'),
   status: varchar('status', { length: 32 }).default('open').notNull(),
@@ -40,6 +41,10 @@ export const tasks = pgTable('tasks', {
   index('tasks_project_id_idx').on(table.project_id),
   index('tasks_status_idx').on(table.status),
   index('tasks_due_date_idx').on(table.due_date),
+  foreignKey({
+    columns: [table.project_id, table.owner_id],
+    foreignColumns: [projects.id, projects.owner_id],
+  }).onDelete('cascade'),
 ]);
 
 export const subtasks = pgTable('subtasks', {

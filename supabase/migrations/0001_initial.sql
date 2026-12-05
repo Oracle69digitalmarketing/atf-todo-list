@@ -1,5 +1,6 @@
--- Enable UUID extension if not enabled
+-- Enable required extensions
 create extension if not exists "uuid-ossp";
+create extension if not exists "pgcrypto";
 
 -- Profiles table
 create table if not exists public.profiles (
@@ -19,7 +20,7 @@ create table if not exists public.projects (
   color varchar(32) default '#3b82f6',
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  constraint projects_owner_id_id_unique unique (id, owner_id)
+  constraint projects_id_owner_id_unique unique (id, owner_id)
 );
 
 -- Tasks table
@@ -106,7 +107,39 @@ create policy "Users can CRUD subtasks of own tasks" on public.subtasks
     )
   );
 
--- Profile creation trigger for new Supabase Auth users
+-- Function to auto-update updated_at timestamps
+create or replace function public.update_updated_at_column()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = timezone('utc'::text, now());
+  return new;
+end;
+$$;
+
+-- updated_at triggers for all tables
+drop trigger if exists update_profiles_updated_at on public.profiles;
+create trigger update_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.update_updated_at_column();
+
+drop trigger if exists update_projects_updated_at on public.projects;
+create trigger update_projects_updated_at
+  before update on public.projects
+  for each row execute function public.update_updated_at_column();
+
+drop trigger if exists update_tasks_updated_at on public.tasks;
+create trigger update_tasks_updated_at
+  before update on public.tasks
+  for each row execute function public.update_updated_at_column();
+
+drop trigger if exists update_subtasks_updated_at on public.subtasks;
+create trigger update_subtasks_updated_at
+  before update on public.subtasks
+  for each row execute function public.update_updated_at_column();
+
+-- Profile creation trigger for new Supabase Auth users (idempotent)
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -114,7 +147,8 @@ security definer set search_path = public
 as $$
 begin
   insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email, 'User'));
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email, 'User'))
+  on conflict (id) do nothing;
   return new;
 end;
 $$;

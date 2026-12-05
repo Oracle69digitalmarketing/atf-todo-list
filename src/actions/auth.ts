@@ -15,7 +15,7 @@ export async function signUp(prevState: any, formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -25,6 +25,14 @@ export async function signUp(prevState: any, formData: FormData) {
 
   if (error) {
     return { error: error.message };
+  }
+
+  // If email confirmation is required, do not redirect to dashboard yet
+  if (data.user && !data.user.email_confirmed_at) {
+    return {
+      error:
+        'Account created. Please check your email to confirm your account before signing in.',
+    };
   }
 
   redirect('/dashboard');

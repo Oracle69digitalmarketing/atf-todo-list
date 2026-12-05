@@ -261,6 +261,28 @@ export async function toggleSubtask(id: string, is_completed: boolean) {
     return { error: 'Unauthorized' };
   }
 
+  // Verify parent task belongs to the authenticated user
+  const { data: task, error: taskError } = await supabase
+    .from('subtasks')
+    .select('task_id')
+    .eq('id', id)
+    .single();
+
+  if (taskError || !task) {
+    return { error: 'Subtask not found or unauthorized' };
+  }
+
+  const { data: ownerTask, error: ownerError } = await supabase
+    .from('tasks')
+    .select('id')
+    .eq('id', task.task_id)
+    .eq('owner_id', user.id)
+    .single();
+
+  if (ownerError || !ownerTask) {
+    return { error: 'Subtask not found or unauthorized' };
+  }
+
   const { error } = await supabase
     .from('subtasks')
     .update({
@@ -282,6 +304,28 @@ export async function deleteSubtask(id: string) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) {
     return { error: 'Unauthorized' };
+  }
+
+  // Verify parent task belongs to the authenticated user
+  const { data: task, error: taskError } = await supabase
+    .from('subtasks')
+    .select('task_id')
+    .eq('id', id)
+    .single();
+
+  if (taskError || !task) {
+    return { error: 'Subtask not found or unauthorized' };
+  }
+
+  const { data: ownerTask, error: ownerError } = await supabase
+    .from('tasks')
+    .select('id')
+    .eq('id', task.task_id)
+    .eq('owner_id', user.id)
+    .single();
+
+  if (ownerError || !ownerTask) {
+    return { error: 'Subtask not found or unauthorized' };
   }
 
   const { error } = await supabase
