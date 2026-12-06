@@ -73,11 +73,16 @@ describe('ATF Universal Task Manager - Validation & Logic Tests', () => {
 
   describe('Task Completion & Ownership Rules', () => {
     it('verifies task status transition logic', () => {
-      const initialStatus: 'open' | 'completed' = 'open';
-      const toggledStatus = initialStatus === 'completed' ? 'open' : 'completed';
+      type TaskStatus = 'open' | 'completed';
+
+      const toggleTaskStatus = (status: TaskStatus): TaskStatus =>
+        status === 'completed' ? 'open' : 'completed';
+
+      const initialStatus: TaskStatus = 'open';
+      const toggledStatus = toggleTaskStatus(initialStatus);
       expect(toggledStatus).toBe('completed');
 
-      const toggledBack = toggledStatus === 'completed' ? 'open' : 'completed';
+      const toggledBack = toggleTaskStatus(toggledStatus);
       expect(toggledBack).toBe('open');
     });
 
