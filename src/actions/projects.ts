@@ -21,15 +21,17 @@ export async function getProjects() {
     throw new Error(error.message);
   }
 
-  // Calculate task counts for each project
+  // Calculate task counts for each project (open = any status other than 'completed')
   return (data || []).map((project: any) => {
     const tasks = project.tasks || [];
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter((t: any) => t.status === 'completed').length;
+    const openTasks = tasks.filter((t: any) => t.status !== 'completed').length;
     return {
       ...project,
       totalTasks,
       completedTasks,
+      openTasks,
     };
   });
 }

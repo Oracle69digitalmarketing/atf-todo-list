@@ -26,3 +26,17 @@ export const authSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
   display_name: z.string().optional(),
 });
+
+export const documentProjectSchema = z.object({
+  projectId: z.string().uuid('Invalid project ID'),
+});
+
+export const ragQuerySchema = z.object({
+  projectId: z.string().uuid('Invalid project ID'),
+  mode: z.enum(['documents_only', 'project_workspace']),
+  question: z
+    .string()
+    .min(1, 'Please enter a question')
+    .max(2000, 'Question must be 2000 characters or fewer'),
+  documentIds: z.array(z.string().uuid('Invalid document ID')).max(25).optional(),
+});

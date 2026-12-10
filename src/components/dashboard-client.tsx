@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createProject, updateProject, deleteProject } from '@/actions/projects';
 import { createTask, updateTask, deleteTask, toggleTaskComplete, createSubtask, toggleSubtask, deleteSubtask } from '@/actions/tasks';
 import { signOut } from '@/actions/auth';
+import ProjectIntelligence from '@/components/project-intelligence';
 
 export default function DashboardClient({
   user,
@@ -36,6 +37,7 @@ export default function DashboardClient({
   const [subtaskInput, setSubtaskInput] = useState<{ [taskId: string]: string }>({});
   const [searchQuery, setSearchQuery] = useState(currentSearch);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'tasks' | 'intelligence'>('tasks');
 
   // Filter handlers
   const updateQueryParam = (key: string, value: string) => {
@@ -131,13 +133,43 @@ export default function DashboardClient({
   };
 
   return (
-    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+    <div className="flex min-h-screen flex-col md:flex-row bg-zinc-50 dark:bg-zinc-950">
       {/* Sidebar */}
-      <aside className="w-64 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col">
+      <aside className="w-full md:w-64 md:shrink-0 border-b md:border-b-0 md:border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col">
         <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
           <h1 className="font-bold text-lg text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <span>✨</span> ATF Tasks
           </h1>
+        </div>
+
+        {/* Primary navigation */}
+        <div className="p-3 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('tasks')}
+              aria-pressed={activeTab === 'tasks'}
+              className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
+                activeTab === 'tasks'
+                  ? 'bg-white text-indigo-600 shadow dark:bg-zinc-900 dark:text-indigo-400'
+                  : 'text-zinc-600 dark:text-zinc-400'
+              }`}
+            >
+              Tasks
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('intelligence')}
+              aria-pressed={activeTab === 'intelligence'}
+              className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
+                activeTab === 'intelligence'
+                  ? 'bg-white text-indigo-600 shadow dark:bg-zinc-900 dark:text-indigo-400'
+                  : 'text-zinc-600 dark:text-zinc-400'
+              }`}
+            >
+              Documents &amp; AI
+            </button>
+          </div>
         </div>
 
         {/* Views */}
@@ -191,40 +223,53 @@ export default function DashboardClient({
             <span>All Projects</span>
           </button>
 
-          {initialProjects.map((p) => (
-            <div key={p.id} className="group flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50">
-              <button
-                onClick={() => updateQueryParam('projectId', p.id)}
-                className={`flex items-center gap-2 text-sm truncate flex-1 text-left ${
-                  currentProjectId === p.id
-                    ? 'font-semibold text-zinc-900 dark:text-zinc-100'
-                    : 'text-zinc-600 dark:text-zinc-400'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color || '#3b82f6' }} />
-                <span className="truncate">{p.name}</span>
-              </button>
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          {initialProjects.map((p) => {
+            const openCount =
+              typeof p.openTasks === 'number'
+                ? p.openTasks
+                : Array.isArray(p.tasks)
+                  ? p.tasks.filter((t: { status: string }) => t.status !== 'completed').length
+                  : 0;
+            return (
+              <div key={p.id} className="group flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50">
                 <button
-                  onClick={() => {
-                    setEditingProject(p);
-                    setIsProjectModalOpen(true);
-                  }}
-                  className="text-xs text-zinc-400 hover:text-indigo-600"
-                  title="Edit Project"
+                  onClick={() => updateQueryParam('projectId', p.id)}
+                  className={`flex items-center gap-2 text-sm truncate flex-1 text-left ${
+                    currentProjectId === p.id
+                      ? 'font-semibold text-zinc-900 dark:text-zinc-100'
+                      : 'text-zinc-600 dark:text-zinc-400'
+                  }`}
                 >
-                  ✎
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color || '#3b82f6' }} />
+                  <span className="truncate">{p.name}</span>
                 </button>
-                <button
-                  onClick={() => handleDeleteProject(p.id, p.name)}
-                  className="text-xs text-zinc-400 hover:text-red-600"
-                  title="Delete Project"
-                >
-                  ✕
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400" title="Open items">
+                    {openCount} open
+                  </span>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => {
+                        setEditingProject(p);
+                        setIsProjectModalOpen(true);
+                      }}
+                      className="text-xs text-zinc-400 hover:text-indigo-600"
+                      title="Edit Project"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      onClick={() => handleDeleteProject(p.id, p.name)}
+                      className="text-xs text-zinc-400 hover:text-red-600"
+                      title="Delete Project"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* User Footer */}
@@ -245,6 +290,8 @@ export default function DashboardClient({
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {activeTab === 'tasks' ? (
+          <>
         {/* Top bar */}
         <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md w-full">
@@ -292,11 +339,26 @@ export default function DashboardClient({
 
         {/* Task Feed */}
         <div className="p-8 max-w-4xl w-full mx-auto space-y-4">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold capitalize text-zinc-900 dark:text-zinc-100">
-              {currentView} Tasks ({initialTasks.length})
-            </h2>
-          </div>
+          {(() => {
+            const visibleOpen = initialTasks.filter(
+              (t: { status: string }) => t.status !== 'completed'
+            ).length;
+            const visibleCompleted = initialTasks.length - visibleOpen;
+            return (
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
+                <div>
+                  <h2 className="text-xl font-bold capitalize text-zinc-900 dark:text-zinc-100">
+                    {currentView} Tasks ({initialTasks.length})
+                  </h2>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    <span className="font-medium text-zinc-800 dark:text-zinc-200">{visibleOpen} open</span>
+                    {' · '}
+                    {visibleCompleted} completed in this view
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
 
           {initialTasks.length === 0 ? (
             <div className="text-center py-16 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8">
@@ -419,6 +481,17 @@ export default function DashboardClient({
             ))
           )}
         </div>
+          </>
+        ) : (
+          <ProjectIntelligence
+            projects={initialProjects.map((p) => ({
+              id: p.id,
+              name: p.name,
+              color: p.color,
+            }))}
+            initialProjectId={currentProjectId !== 'all' ? currentProjectId : undefined}
+          />
+        )}
       </main>
 
       {/* Task Modal */}
