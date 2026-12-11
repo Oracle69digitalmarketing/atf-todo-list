@@ -41,13 +41,11 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protect dashboard routes
-  if (
-    !user &&
-    !request.nextUrl.pathname.startsWith('/login') &&
-    !request.nextUrl.pathname.startsWith('/signup') &&
-    request.nextUrl.pathname !== '/'
-  ) {
+  // Public routes that do not require authentication
+  const PUBLIC_ROUTES = new Set(['/login', '/signup', '/forgot-password', '/reset-password', '/auth/confirm', '/']);
+
+  // Protect dashboard routes – allow unauthenticated access only to the routes listed above
+  if (!user && !PUBLIC_ROUTES.has(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);

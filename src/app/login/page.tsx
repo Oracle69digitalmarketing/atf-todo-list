@@ -25,6 +25,10 @@ export default function LoginPage() {
           </div>
         )}
 
+        {isPending && (
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Signing in...</p>
+        )}
+
         <form action={formAction} className="mt-8 space-y-6">
           <div>
             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
@@ -68,6 +72,15 @@ export default function LoginPage() {
             className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
           >
             Sign up
+          </Link>
+        </p>
+        <p className="mt-4 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          Forgot your password?{' '}
+          <Link
+            href="/forgot-password"
+            className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
+            Reset it
           </Link>
         </p>
       </div>

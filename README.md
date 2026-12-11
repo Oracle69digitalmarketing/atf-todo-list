@@ -1,4 +1,5 @@
 # ATF Universal Task Manager
+Live: https://atf-todo-list.onrender.com | Repo: https://github.com/Oracle69digitalmarketing/atf-todo-list
 
 A web app for managing projects and tasks with secure, account-based access (built with Next.js and Supabase). This repository also contains an in-progress **Project Documents & AI** (P1) implementation that is **not part of the P0 Warm Up acceptance scope** and must remain **unapplied/undeployed** unless you explicitly follow the P1 runbooks.
 
@@ -113,6 +114,8 @@ npm run build
 5. Before considering production ready, complete manual verification (see below)—automated tests do not replace live auth, RLS, and cross-device checks.
 
 ## Known limitations and manual verification required
+
+> **Password recovery**: The email‑based recovery flow has been implemented locally (pages `/forgot-password`, `/auth/confirm`, `/reset-password`). The production build compiles successfully and the flow has been verified with focused tests (see Workstream A). It is **not** yet production‑verified against the live Supabase project, but the code path is in place.
 
 - Automated tests cover validation and mocked logic; they do **not** prove live Supabase Auth, RLS, Storage, or Gemini behavior.
 - **Manual verification required** (examples): real sign-up/sign-in/sign-out, duplicate/wrong credentials messaging, session persistence across refresh, protected routes, project/task/subtask CRUD with confirmations, cross-account isolation, cross-device persistence, mobile/desktop smoke tests, and production env/URL configuration.
