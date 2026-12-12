@@ -9,6 +9,8 @@ function isValidRedirectPath(path: string | null): boolean {
   return true;
 }
 
+const CANONICAL_ORIGIN = 'https://atf-todo-list.onrender.com';
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
@@ -16,7 +18,7 @@ export async function GET(request: Request) {
 
   if (!code) {
     return NextResponse.redirect(
-      new URL('/forgot-password?error=invalid_callback', request.url)
+      new URL('/forgot-password?error=invalid_callback', CANONICAL_ORIGIN)
     );
   }
 
@@ -27,7 +29,7 @@ export async function GET(request: Request) {
 
     if (error || !data.session) {
       return NextResponse.redirect(
-        new URL('/forgot-password?error=invalid_callback', request.url)
+        new URL('/forgot-password?error=invalid_callback', CANONICAL_ORIGIN)
       );
     }
 
@@ -35,9 +37,9 @@ export async function GET(request: Request) {
     const defaultTarget = '/reset-password';
     const target = isValidRedirectPath(next) ? next! : defaultTarget;
 
-    return NextResponse.redirect(new URL(target, request.url));
+    return NextResponse.redirect(new URL(target, CANONICAL_ORIGIN));
   } catch (e) {
     console.error('Recovery callback error:', e);
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL('/login', CANONICAL_ORIGIN));
   }
 }
